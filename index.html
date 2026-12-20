@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101619">
+  <title>RakshakSMS | Crash Alert &amp; Smart Triage</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #e8efeb;
+      --muted: #9daaa6;
+      --subtle: #71807a;
+      --surface: #192225;
+      --surface-raised: #202a2d;
+      --surface-deep: #101719;
+      --line: #334143;
+      --red: #ff6258;
+      --red-soft: #381e1d;
+      --amber: #f2b84b;
+      --amber-soft: #332b1c;
+      --green: #64d39b;
+      --green-soft: #1d3229;
+      --teal: #70d2c3;
+      --radius: 8px;
+      font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+      background: var(--surface-deep);
+      color: var(--ink);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 82% 0%, rgba(112, 210, 195, .08), transparent 34rem),
+        linear-gradient(135deg, #101719 0%, #131b1e 58%, #111819 100%);
+    }
+
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    .shell { width: min(1440px, 100%); margin: 0 auto; padding: 28px clamp(16px, 3vw, 42px) 40px; }
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 8px 0 25px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brandline { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      aspect-ratio: 1;
+      place-items: center;
+      border: 1px solid rgba(255, 98, 88, .56);
+      border-radius: 12px 12px 12px 4px;
+      background: linear-gradient(145deg, rgba(255, 98, 88, .2), rgba(255, 98, 88, .04));
+      color: var(--red);
+      font-size: 19px;
+      font-weight: 800;
+    }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.05; letter-spacing: 0; }
+    .subtitle { margin: 8px 0 0; color: #b6c1bd; font-size: 13px; }
+    .theme-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border: 1px solid #3c5550;
+      border-radius: 999px;
+      background: rgba(112, 210, 195, .08);
+      color: #a7e4da;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .theme-badge::before { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); content: ""; }
+    .dashboard { display: grid; grid-template-columns: minmax(310px, .92fr) minmax(0, 1.08fr); gap: 18px; padding-top: 20px; align-items: start; }
+    .panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(25, 34, 37, .94); box-shadow: 0 18px 50px rgba(0, 0, 0, .16); }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 21px 17px; border-bottom: 1px solid var(--line); }
+    .eyebrow { margin: 0 0 6px; color: var(--teal); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    .status-pill { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; padding: 7px 9px; border: 1px solid #3b514b; border-radius: 999px; background: rgba(100, 211, 155, .08); color: #9de7ba; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .status-pill::before { width: 6px; height: 6px; border-radius: 50%; background: var(--green); content: ""; box-shadow: 0 0 10px rgba(100, 211, 155, .48); }
+    .panel-body { padding: 20px 21px 22px; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px 13px; }
+    .field { min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    label, .field-label { display: block; margin-bottom: 7px; color: #b8c2be; font-size: 11px; font-weight: 650; }
+    input, select {
+      width: 100%;
+      min-height: 42px;
+      padding: 0 11px;
+      border: 1px solid #3b494b;
+      border-radius: 5px;
+      outline: none;
+      background: #131b1e;
+      color: var(--ink);
+      font-size: 13px;
+      transition: border-color .16s ease, box-shadow .16s ease;
+    }
+    input:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(112, 210, 195, .12); }
+    select { cursor: pointer; }
+    .control-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 17px 0 15px; }
+    .sound-toggle { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; cursor: pointer; user-select: none; }
+    .sound-toggle input { width: 15px; min-height: 15px; margin: 0; accent-color: var(--teal); }
+    .button {
+      display: inline-flex;
+      min-height: 43px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: transform .14s ease, filter .14s ease, border-color .14s ease;
+    }
+    .button:hover:not(:disabled) { filter: brightness(1.09); transform: translateY(-1px); }
+    .button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .button:disabled { cursor: not-allowed; opacity: .48; }
+    .button[hidden] { display: none; }
+    .button-primary { width: 100%; background: var(--red); color: #1d1110; }
+    .button-primary::before { content: "!"; display: grid; width: 18px; aspect-ratio: 1; place-items: center; border: 1px solid rgba(29, 17, 16, .45); border-radius: 50%; font-size: 12px; font-weight: 900; }
+    .button-cancel { width: 100%; margin-top: 10px; border-color: #78602d; background: #382f1e; color: #f6d184; }
+    .countdown-box { display: none; margin-top: 14px; padding: 15px; border: 1px solid rgba(255, 98, 88, .5); border-radius: 6px; background: linear-gradient(100deg, rgba(255, 98, 88, .13), rgba(255, 98, 88, .035)); }
+    .countdown-box.visible { display: flex; align-items: center; gap: 13px; animation: alert-in .22s ease-out both; }
+    .countdown-box.active { animation: pulse-border 1.2s ease-in-out infinite; }
+    .count-number { display: grid; width: 48px; aspect-ratio: 1; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--red); color: #1b1110; font-size: 22px; font-variant-numeric: tabular-nums; font-weight: 850; }
+    .count-copy strong { display: block; color: #ffb0a9; font-size: 12px; }
+    .count-copy span { display: block; margin-top: 4px; color: #c5a6a2; font-size: 10px; line-height: 1.45; }
+    .notice { display: none; margin-top: 13px; padding: 11px 12px; border: 1px solid #3f6954; border-radius: 5px; background: var(--green-soft); color: #a5e8bd; font-size: 12px; font-weight: 700; }
+    .notice.visible { display: block; animation: alert-in .2s ease-out both; }
+    .triage-section { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+    .section-heading h3 { margin: 0; font-size: 12px; }
+    .section-heading span { color: var(--subtle); font-size: 10px; }
+    .triage-buttons { display: grid; grid-template-columns: 1fr; gap: 7px; }
+    .triage-button { display: flex; min-height: 38px; align-items: center; gap: 9px; padding: 7px 10px; border: 1px solid #394649; border-radius: 5px; background: #161f21; text-align: left; font-size: 10px; cursor: pointer; }
+    .triage-button:hover { border-color: #71817d; }
+    .triage-button[aria-pressed="true"] { border-color: currentColor; box-shadow: inset 3px 0 0 currentColor; }
+    .triage-dot { width: 9px; aspect-ratio: 1; flex: 0 0 auto; border-radius: 50%; background: currentColor; }
+    .triage-red { color: #ff766c; }
+    .triage-yellow { color: #f2c15e; }
+    .triage-green { color: #71d99f; }
+    .triage-button span:last-child { color: #c7d0cc; }
+    .right-body { display: grid; gap: 17px; }
+    .terminal-wrap { min-width: 0; }
+    .terminal-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; color: #bbc6c1; font-size: 11px; font-weight: 700; }
+    .terminal-light { color: var(--green); font-size: 10px; font-weight: 650; }
+    .terminal {
+      min-height: 102px;
+      padding: 13px 14px;
+      border: 1px solid #304041;
+      border-radius: 5px;
+      background: #0c1214;
+      color: #a6e0c0;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11px;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+    .terminal-prefix { color: var(--teal); }
+    .terminal-count { display: block; margin-top: 8px; color: #9aa8a2; font-family: "Segoe UI", sans-serif; font-size: 10px; }
+    .terminal-count.over { color: #ff938b; }
+    .alert-card { overflow: hidden; border: 1px solid #3a4748; border-left: 4px solid #53615e; border-radius: 5px; background: #161f21; }
+    .alert-card.red { border-color: rgba(255, 98, 88, .68); border-left-color: var(--red); }
+    .alert-card.yellow { border-color: rgba(242, 184, 75, .68); border-left-color: var(--amber); }
+    .alert-card.green { border-color: rgba(100, 211, 155, .56); border-left-color: var(--green); }
+    .alert-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 14px 15px 12px; border-bottom: 1px solid rgba(121, 142, 135, .18); }
+    .alert-title { margin: 0; font-size: 12px; }
+    .alert-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .priority-badge { flex: 0 0 auto; padding: 6px 9px; border: 1px solid #596563; border-radius: 4px; background: #26302f; color: #bac5c1; font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .priority-badge.red { border-color: #854743; background: var(--red-soft); color: #ff978f; }
+    .priority-badge.yellow { border-color: #75602d; background: var(--amber-soft); color: #f2cb76; }
+    .priority-badge.green { border-color: #38664d; background: var(--green-soft); color: #8ce2ad; }
+    .alert-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; padding: 14px 15px; }
+    .detail-label { display: block; margin-bottom: 4px; color: var(--subtle); font-size: 9px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+    .detail-value { display: block; color: #e1e9e5; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+    .detail-value.status { color: var(--green); font-weight: 700; }
+    .empty-state { display: flex; min-height: 177px; flex-direction: column; align-items: center; justify-content: center; gap: 7px; color: var(--muted); text-align: center; }
+    .empty-icon { display: grid; width: 40px; aspect-ratio: 1; place-items: center; border: 1px solid #39494a; border-radius: 50%; color: #8fa29a; font-size: 17px; }
+    .empty-state strong { color: #d3ddda; font-size: 12px; }
+    .empty-state span { max-width: 250px; font-size: 10px; line-height: 1.5; }
+    .log-section { padding-top: 2px; }
+    .log-heading { display: flex; align-items: center; justify-content: space-between; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
+    .log-heading h3 { margin: 0; font-size: 11px; }
+    .log-heading span { color: var(--subtle); font-size: 9px; }
+    .event-list { display: grid; max-height: 170px; gap: 0; margin: 0; padding: 0; overflow: auto; list-style: none; }
+    .event { display: grid; grid-template-columns: 61px 9px 1fr; align-items: start; gap: 9px; padding: 10px 0; border-bottom: 1px solid rgba(51, 65, 67, .55); }
+    .event-time { color: #87958f; font-family: Consolas, "Courier New", monospace; font-size: 9px; }
+    .event-dot { width: 7px; aspect-ratio: 1; margin-top: 3px; border-radius: 50%; background: var(--teal); }
+    .event-dot.red { background: var(--red); }
+    .event-dot.yellow { background: var(--amber); }
+    .event-dot.green { background: var(--green); }
+    .event-message { color: #c5cfca; font-size: 10px; line-height: 1.4; }
+    .log-empty { padding: 16px 0 4px; color: var(--subtle); font-size: 10px; }
+    .footer-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .simulation-note { max-width: 370px; margin: 0; color: #83908b; font-size: 9px; line-height: 1.5; }
+    .button-reset { min-height: 34px; padding: 0 11px; border-color: #495657; background: #202a2c; color: #c8d1cd; font-size: 10px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    @keyframes pulse-border { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 98, 88, .05); } 50% { box-shadow: 0 0 0 5px rgba(255, 98, 88, .1); } }
+    @keyframes alert-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 850px) {
+      .dashboard { grid-template-columns: minmax(0, 1fr); }
+      .panel-head { padding: 17px 18px 15px; }
+      .panel-body { padding: 18px; }
+    }
+    @media (max-width: 540px) {
+      .shell { padding: 17px 12px 26px; }
+      .topbar { flex-direction: column; gap: 14px; padding-bottom: 17px; }
+      .theme-badge { align-self: flex-start; }
+      .brand-mark { width: 37px; }
+      .subtitle { max-width: 340px; font-size: 11px; line-height: 1.5; }
+      .panel-head { flex-direction: column; gap: 11px; }
+      .field-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .alert-details { gap: 11px 12px; }
+      .footer-row { align-items: flex-start; }
+      .simulation-note { max-width: 230px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <div class="brandline">
+          <div class="brand-mark" aria-hidden="true">R</div>
+          <div>
+            <h1>RakshakSMS</h1>
+            <p class="subtitle">Zero-Internet Crash Alert &amp; Smart Triage System | Road Safety Hackathon 2027</p>
+          </div>
+        </div>
+      </div>
+      <div class="theme-badge">Emergency Care That Saves Crash Victims</div>
+    </header>
+
+    <div class="dashboard">
+      <section class="panel" aria-labelledby="rider-heading">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Rider Device / Edge Node</p>
+            <h2 id="rider-heading">1. Rider Smartphone — Edge Sensor Simulator</h2>
+          </div>
+          <span class="status-pill">Mobile Data: OFF (Offline Mode)</span>
+        </div>
+        <div class="panel-body">
+          <div class="field-grid">
+            <div class="field">
+              <label for="rider-name">Rider Name</label>
+              <input id="rider-name" type="text" value="Arun Kumar" maxlength="40" autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="medical-info">Blood Group &amp; Medical Info</label>
+              <input id="medical-info" type="text" value="O+ | No Allergies" maxlength="48">
+            </div>
+            <div class="field">
+              <label for="emergency-contact">Emergency Contact</label>
+              <input id="emergency-contact" type="tel" value="+91 98765 43210" maxlength="20" autocomplete="tel">
+            </div>
+            <div class="field">
+              <label for="location">Simulated Location</label>
+              <input id="location" type="text" value="NH-44 Rural Stretch, 11.0168, 76.9558" maxlength="80">
+            </div>
+            <div class="field full">
+              <label for="impact-force">Impact Force</label>
+              <select id="impact-force">
+                <option value="8.4G (Severe Crash)">8.4G (Severe Crash)</option>
+                <option value="5.2G (Moderate Impact)">5.2G (Moderate Impact)</option>
+                <option value="2.8G (Minor Fall / Pothole)">2.8G (Minor Fall / Pothole)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <span class="field-label" style="margin:0">Impact monitor: armed</span>
+            <label class="sound-toggle" for="sound-enabled"><input id="sound-enabled" type="checkbox"> Alarm sound</label>
+          </div>
+          <button class="button button-primary" id="simulate-crash" type="button">Simulate Crash Impact</button>
+
+          <div class="countdown-box" id="countdown-box" role="status" aria-live="assertive">
+            <div class="count-number" id="count-number">10</div>
+            <div class="count-copy"><strong>Crash signal detected — alert pending</strong><span>Cancel before the countdown ends to stop this simulated dispatch.</span></div>
+          </div>
+          <button class="button button-cancel" id="cancel-alarm" type="button" hidden>Cancel False Alarm (I'm Safe)</button>
+          <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+          <div class="triage-section">
+            <div class="section-heading">
+              <h3>Optional 1-Tap Bystander Triage Update</h3>
+              <span id="triage-hint">Applies to next alert</span>
+            </div>
+            <div class="triage-buttons" role="group" aria-label="Set victim triage priority">
+              <button class="triage-button triage-red" data-triage="RED" aria-pressed="false" type="button"><span class="triage-dot" aria-hidden="true"></span><span>Mark RED: Critical (Unconscious / Severe Bleeding)</span></button>
+              <button class="triage-button triage-yellow" data-triage="YELLOW" aria-pressed="false" type="button"><span class="triage-dot" aria-hidden="true"></span><span>Mark YELLOW: Moderate (Fracture / Conscious)</span></button>
+              <button class="triage-button triage-green" data-triage="GREEN" aria-pressed="true" type="button"><span class="triage-dot" aria-hidden="true"></span><span>Mark GREEN: Minor (Scrapes / Safe)</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="dispatch-heading">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Control Room / 108 Dispatch</p>
+            <h2 id="dispatch-heading">2. 108 Ambulance Dispatch Dashboard</h2>
+          </div>
+          <span class="status-pill">SMS Gateway: Ready (2G/GSM)</span>
+        </div>
+        <div class="panel-body right-body">
+          <div class="terminal-wrap">
+            <p class="terminal-title"><span>Compressed Offline SMS Payload</span><span class="terminal-light">● LOCAL PREVIEW</span></p>
+            <div class="terminal" aria-live="polite" aria-label="SMS payload preview">
+              <span class="terminal-prefix">&gt; </span><span id="payload-text">CRASH|Arun Kumar|O+ / No Allergies|8.4G|NH-44 Rural Stretch, 11.0168, 76.9558|—|TRIAGE:GREEN</span>
+              <span class="terminal-count" id="payload-count">— / 160 chars</span>
+            </div>
+          </div>
+
+          <div class="alert-card" id="alert-card">
+            <div class="empty-state" id="empty-state">
+              <div class="empty-icon" aria-hidden="true">⌁</div>
+              <strong>Monitoring for crash signal</strong>
+              <span>The dispatch record will populate when the offline alert is sent.</span>
+            </div>
+            <div id="alert-content" hidden>
+              <div class="alert-head">
+                <div><h3 class="alert-title">Crash Alert Received</h3><p class="alert-subtitle" id="alert-subtitle">Offline SMS payload processed</p></div>
+                <span class="priority-badge green" id="priority-badge">GREEN · MINOR</span>
+              </div>
+              <div class="alert-details">
+                <div><span class="detail-label">Victim Details</span><span class="detail-value" id="detail-name">—</span></div>
+                <div><span class="detail-label">Blood Group / Medical</span><span class="detail-value" id="detail-medical">—</span></div>
+                <div><span class="detail-label">Emergency Contact</span><span class="detail-value" id="detail-contact">—</span></div>
+                <div><span class="detail-label">Impact Force</span><span class="detail-value" id="detail-force">—</span></div>
+                <div><span class="detail-label">Location</span><span class="detail-value" id="detail-location">—</span></div>
+                <div><span class="detail-label">Timestamp</span><span class="detail-value" id="detail-time">—</span></div>
+                <div><span class="detail-label">Triage Priority</span><span class="detail-value" id="detail-triage">—</span></div>
+                <div><span class="detail-label">Dispatch Status</span><span class="detail-value status" id="detail-status">—</span></div>
+              </div>
+            </div>
+          </div>
+
+          <section class="log-section" aria-labelledby="log-heading">
+            <div class="log-heading"><h3 id="log-heading">Live Event Log</h3><span>LOCAL DEVICE TIME</span></div>
+            <ol class="event-list" id="event-list" aria-live="polite"><li class="log-empty" id="log-empty">Awaiting system events.</li></ol>
+          </section>
+
+          <div class="footer-row">
+            <p class="simulation-note">Demo only: no SMS is transmitted and no emergency service is contacted. Production requires native sensor, modem, and dispatch integrations.</p>
+            <button class="button button-reset" id="reset-demo" type="button" title="Clear the demo and return to monitoring">↻&nbsp; Reset Demo</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const state = { phase: "monitoring", triage: "GREEN", seconds: 10, interval: null, alert: null, audioContext: null, beepInterval: null };
+      const byId = (id) => document.getElementById(id);
+      const fields = {
+        name: byId("rider-name"), medical: byId("medical-info"), contact: byId("emergency-contact"),
+        location: byId("location"), force: byId("impact-force")
+      };
+      const triageMeta = {
+        RED: { label: "RED · CRITICAL", className: "red", description: "Critical" },
+        YELLOW: { label: "YELLOW · MODERATE", className: "yellow", description: "Moderate" },
+        GREEN: { label: "GREEN · MINOR", className: "green", description: "Minor" }
+      };
+      const compact = (value) => value.trim().replace(/[|\r\n]+/g, " /").replace(/\s+/g, " ");
+      const timeNow = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const stampNow = () => new Date().toLocaleString([], { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+      function buildPayload(timestamp = "—") {
+        const force = compact(fields.force.value).split(" ")[0];
+        return `CRASH|${compact(fields.name.value) || "Unknown"}|${compact(fields.medical.value) || "Unknown"}|${force}|${compact(fields.location.value) || "Unknown"}|${timestamp}|TRIAGE:${state.triage}`;
+      }
+
+      function renderPayload(timestamp) {
+        const payload = buildPayload(timestamp);
+        const count = payload.length;
+        byId("payload-text").textContent = payload;
+        const countElement = byId("payload-count");
+        countElement.textContent = `${count} / 160 chars${count <= 160 ? " — fits in 1 standard SMS" : " — exceeds 1 standard SMS"}`;
+        countElement.classList.toggle("over", count > 160);
+        return payload;
+      }
+
+      function logEvent(message, tone = "") {
+        const empty = byId("log-empty");
+        if (empty) empty.remove();
+        const item = document.createElement("li");
+        item.className = "event";
+        const time = document.createElement("time");
+        time.className = "event-time";
+        time.textContent = timeNow();
+        const dot = document.createElement("span");
+        dot.className = `event-dot ${tone}`.trim();
+        dot.setAttribute("aria-hidden", "true");
+        const text = document.createElement("span");
+        text.className = "event-message";
+        text.textContent = message;
+        item.append(time, dot, text);
+        byId("event-list").prepend(item);
+      }
+
+      function setTriage(level, recordEvent = true) {
+        state.triage = level;
+        document.querySelectorAll("[data-triage]").forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.triage === level));
+        });
+        byId("triage-hint").textContent = state.alert ? "Alert priority updated" : "Applies to next alert";
+        renderPayload(state.alert ? state.alert.timestamp : undefined);
+        if (state.alert) {
+          state.alert.triage = level;
+          renderAlert();
+        }
+        if (recordEvent) logEvent(`Bystander triage updated: ${level}`, triageMeta[level].className);
+      }
+
+      function renderAlert() {
+        const alert = state.alert;
+        if (!alert) return;
+        const meta = triageMeta[alert.triage];
+        byId("empty-state").hidden = true;
+        byId("alert-content").hidden = false;
+        byId("alert-card").className = `alert-card ${meta.className}`;
+        byId("priority-badge").className = `priority-badge ${meta.className}`;
+        byId("priority-badge").textContent = meta.label;
+        byId("alert-subtitle").textContent = `Offline SMS received at ${alert.timestamp}`;
+        byId("detail-name").textContent = alert.name || "Unknown";
+        byId("detail-medical").textContent = alert.medical || "Unknown";
+        byId("detail-contact").textContent = alert.contact || "Not provided";
+        byId("detail-force").textContent = alert.force;
+        byId("detail-location").textContent = alert.location || "Unknown";
+        byId("detail-time").textContent = alert.timestamp;
+        byId("detail-triage").textContent = `${alert.triage} — ${meta.description}`;
+        byId("detail-status").textContent = "Queued locally · GSM send simulated";
+      }
+
+      function stopSound() {
+        if (state.beepInterval) window.clearInterval(state.beepInterval);
+        state.beepInterval = null;
+      }
+
+      function beep() {
+        if (!byId("sound-enabled").checked) return;
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          state.audioContext ||= new AudioContextClass();
+          if (state.audioContext.state === "suspended") state.audioContext.resume();
+          const oscillator = state.audioContext.createOscillator();
+          const gain = state.audioContext.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.value = 880;
+          gain.gain.setValueAtTime(0.0001, state.audioContext.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.09, state.audioContext.currentTime + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, state.audioContext.currentTime + 0.16);
+          oscillator.connect(gain).connect(state.audioContext.destination);
+          oscillator.start();
+          oscillator.stop(state.audioContext.currentTime + 0.17);
+        } catch (_) {
+          // Audio is optional; the visual countdown remains available.
+        }
+      }
+
+      function startCountdown() {
+        if (state.phase !== "monitoring") return;
+        state.phase = "countdown";
+        state.seconds = 10;
+        byId("notice").classList.remove("visible");
+        byId("count-number").textContent = state.seconds;
+        byId("countdown-box").classList.add("visible", "active");
+        byId("cancel-alarm").hidden = false;
+        byId("simulate-crash").disabled = true;
+        document.querySelectorAll("[data-triage]").forEach((button) => { button.disabled = true; });
+        logEvent(`Impact detected: ${fields.force.value}`, "red");
+        logEvent("10-second false-alarm countdown started", "yellow");
+        beep();
+        state.beepInterval = window.setInterval(beep, 1000);
+        state.interval = window.setInterval(() => {
+          state.seconds -= 1;
+          byId("count-number").textContent = state.seconds;
+          if (state.seconds <= 0) dispatchAlert();
+        }, 1000);
+      }
+
+      function endCountdown() {
+        window.clearInterval(state.interval);
+        state.interval = null;
+        stopSound();
+        byId("countdown-box").classList.remove("visible", "active");
+        byId("cancel-alarm").hidden = true;
+        byId("simulate-crash").disabled = false;
+        document.querySelectorAll("[data-triage]").forEach((button) => { button.disabled = false; });
+      }
+
+      function cancelAlarm() {
+        if (state.phase !== "countdown") return;
+        endCountdown();
+        state.phase = "monitoring";
+        byId("notice").textContent = "False Alarm Cancelled — No SMS Sent";
+        byId("notice").classList.add("visible");
+        logEvent("False alarm cancelled by rider — no SMS sent", "green");
+      }
+
+      function dispatchAlert() {
+        if (state.phase !== "countdown") return;
+        endCountdown();
+        state.phase = "dispatched";
+        const timestamp = stampNow();
+        state.alert = {
+          name: compact(fields.name.value), medical: compact(fields.medical.value), contact: compact(fields.contact.value),
+          location: compact(fields.location.value), force: compact(fields.force.value), timestamp, triage: state.triage
+        };
+        renderPayload(timestamp);
+        renderAlert();
+        byId("notice").textContent = "Offline SMS payload queued — GSM dispatch simulated";
+        byId("notice").classList.add("visible");
+        logEvent("SMS queued & sent via simulated 2G/GSM gateway", "green");
+      }
+
+      function resetDemo() {
+        window.clearInterval(state.interval);
+        state.interval = null;
+        stopSound();
+        if (state.audioContext) state.audioContext.close().catch(() => {});
+        state.audioContext = null;
+        state.phase = "monitoring";
+        state.seconds = 10;
+        state.triage = "GREEN";
+        state.alert = null;
+        fields.name.value = "Arun Kumar";
+        fields.medical.value = "O+ | No Allergies";
+        fields.contact.value = "+91 98765 43210";
+        fields.location.value = "NH-44 Rural Stretch, 11.0168, 76.9558";
+        fields.force.selectedIndex = 0;
+        byId("sound-enabled").checked = false;
+        byId("countdown-box").classList.remove("visible", "active");
+        byId("cancel-alarm").hidden = true;
+        byId("simulate-crash").disabled = false;
+        byId("notice").classList.remove("visible");
+        byId("empty-state").hidden = false;
+        byId("alert-content").hidden = true;
+        byId("alert-card").className = "alert-card";
+        byId("triage-hint").textContent = "Applies to next alert";
+        byId("event-list").replaceChildren();
+        const empty = document.createElement("li");
+        empty.id = "log-empty";
+        empty.className = "log-empty";
+        empty.textContent = "Awaiting system events.";
+        byId("event-list").append(empty);
+        document.querySelectorAll("[data-triage]").forEach((button) => {
+          button.disabled = false;
+          button.setAttribute("aria-pressed", String(button.dataset.triage === "GREEN"));
+        });
+        renderPayload();
+      }
+
+      byId("simulate-crash").addEventListener("click", startCountdown);
+      byId("cancel-alarm").addEventListener("click", cancelAlarm);
+      byId("reset-demo").addEventListener("click", resetDemo);
+      document.querySelectorAll("[data-triage]").forEach((button) => {
+        button.addEventListener("click", () => setTriage(button.dataset.triage));
+      });
+      Object.values(fields).forEach((field) => field.addEventListener("input", () => {
+        if (state.phase === "monitoring") renderPayload();
+      }));
+      fields.force.addEventListener("change", () => {
+        if (state.phase === "monitoring") renderPayload();
+      });
+      renderPayload();
+    })();
+  </script>
+</body>
+</html>
